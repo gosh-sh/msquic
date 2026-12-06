@@ -611,15 +611,9 @@ impl Api {
     }
 }
 
-#[ctor::dtor]
-fn close_msquic() {
-    unsafe {
-        if !APITABLE.is_null() {
-            MsQuicClose(APITABLE);
-            APITABLE = ptr::null();
-        }
-    }
-}
+// The global API table is never closed at process exit. Exit handlers run
+// while the application's threads and the library's own workers still use
+// the library, and MsQuicClose there clears its datapath under them.
 
 /// macro to define common functionalities for quic handle,
 /// including conversion from raw HQUIC and Drop trait.
