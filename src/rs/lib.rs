@@ -611,6 +611,12 @@ impl Api {
     }
 }
 
+/// A statically linked MsQuic has no library destructor of its own, so nothing needs the API
+/// table closed at process exit. Closing it there uninitializes the library while its worker
+/// and datapath threads still run, and they crash on the freed partitions and datapath. The
+/// shared library checks at unload that every open reference was closed, so a dynamically
+/// linked build keeps the close.
+#[cfg(not(feature = "static"))]
 #[ctor::dtor]
 fn close_msquic() {
     unsafe {
